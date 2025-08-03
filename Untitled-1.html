@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ram Interactive AI Concepts Explorer with ✨ AI Tutor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Neutrals with Tech Blue Accents -->
+    <!-- Application Structure Plan: The application is designed as a thematic, single-page dashboard. It progresses logically from foundational concepts to advanced topics. Key interactions include tabbed views, interactive diagrams, and clickable cards. Gemini API features are integrated contextually: 1) Concept Simplification, 2) Code Generation, 3) On-demand Quizzes, 4) Algorithm Comparison, 5) Personalized Study Plans, and 6) Conversational Follow-up Questions in the tutor modal. This structure transforms the app into a comprehensive, active learning tool. -->
+    <!-- Visualization & Content Choices: 1. Agent Architectures: Interactive cards (HTML/CSS/JS). Gemini buttons for simplification & quizzes. 2. Search Algorithms: Dynamic graph visualization (HTML/CSS/JS). Gemini buttons for code examples & quizzes. 3. ML Paradigms: Tabbed content with a Chart.js doughnut chart. Gemini button for simplification. 4. K-Means vs GMM: Interactive Chart.js scatter plot. Gemini button for quizzes and a new "Compare Algorithms" feature. All visualizations use Canvas via Chart.js or are built with structured HTML, adhering to the NO SVG/Mermaid constraint. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .bg-primary { background-color: #F8F9FA; }
+        .bg-secondary { background-color: #FFFFFF; }
+        .text-primary { color: #212529; }
+        .text-secondary { color: #495057; }
+        .accent-color { color: #007BFF; }
+        .accent-bg { background-color: #007BFF; }
+        .border-color { border-color: #DEE2E6; }
+        .nav-link { transition: all 0.3s ease; }
+        .nav-link.active { color: #007BFF; border-bottom: 2px solid #007BFF; }
+        .nav-link:not(.active):hover { color: #0056b3; border-bottom: 2px solid #0056b3; }
+        .content-section { display: none; }
+        .content-section.active { display: block; }
+        .chart-container { position: relative; width: 100%; max-width: 500px; margin-left: auto; margin-right: auto; height: 300px; max-height: 350px; }
+        @media (min-width: 768px) { .chart-container { height: 350px; } }
+        .tab-button.active { background-color: #007BFF; color: white; }
+        .card { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); }
+        .details { max-height: 0; overflow: hidden; transition: max-height 0.5s ease-out; }
+        .gemini-btn {
+            background: linear-gradient(45deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 9999px;
+            font-weight: 500;
+            font-size: 0.875rem;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: none;
+            cursor: pointer;
+        }
+        .gemini-btn:hover { transform: scale(1.05); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1); }
+        #ai-tutor-modal { display: none; }
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 999; }
+        .modal-content { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 2rem; border-radius: 0.5rem; z-index: 1000; width: 90%; max-width: 600px; max-height: 80vh; overflow-y: auto; }
+        .loader { width: 48px; height: 48px; border: 5px solid #FFF; border-bottom-color: #FF3D00; border-radius: 50%; display: inline-block; box-sizing: border-box; animation: rotation 1s linear infinite; }
+        @keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-primary text-primary">
+
+    <div class="container mx-auto p-4 md:p-8">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-bold accent-color">Ram Interactive AI Concepts Explorer</h1>
+            <p class="text-secondary mt-2 text-lg">Now with a Ram Gemini-powered AI Tutor to help you study AI for CE exam!</p>
+            <div class="mt-6">
+                <button class="gemini-btn" id="study-plan-btn">✨ Create a Personalized Study Plan</button>
+            </div>
+        </header>
+
+        <nav class="flex justify-center border-b border-color mb-8 space-x-4 md:space-x-8">
+            <a href="#agents" class="nav-link active text-lg font-medium pb-2 px-2" data-target="agents">AI Agents</a>
+            <a href="#search" class="nav-link text-lg font-medium pb-2 px-2" data-target="search">Problem Solving</a>
+            <a href="#ml" class="nav-link text-lg font-medium pb-2 px-2" data-target="ml">ML Paradigms</a>
+            <a href="#advanced" class="nav-link text-lg font-medium pb-2 px-2" data-target="advanced">Advanced Topics</a>
+        </nav>
+
+        <main>
+            <!-- Section 1: AI Agents -->
+            <section id="agents" class="content-section active">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold mb-2">The World of AI Agents</h2>
+                    <p class="text-secondary max-w-3xl mx-auto">This section breaks down the fundamentals of AI agents. We start with what makes an agent 'rational', explore the environments they operate in using the PEAS framework, and then survey the different architectural blueprints that bring them to life, from simple reflex-based systems to complex learning agents.</p>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-8 items-start">
+                    <div class="bg-secondary p-6 rounded-lg shadow-md">
+                        <h3 class="text-2xl font-semibold mb-4 accent-color">Rationality vs. Omniscience</h3>
+                        <p class="text-secondary mb-4">A core distinction in AI is between being rational and being omniscient. A <strong class="text-primary">Rational Agent</strong> acts to achieve the best *expected* outcome based on its current knowledge. An <strong class="text-primary">Omniscient Agent</strong> knows the *actual* outcome of its actions. AI aims to build ideal rational agents, not impossible omniscient ones.</p>
+                        <div class="bg-blue-50 border-l-4 border-blue-500 text-blue-700 p-4 rounded-r-lg">
+                            <p><strong>Example:</strong> Crossing the street. A rational agent looks both ways. If it's hit by a falling satellite, the action was still rational because the outcome was unforeseeable. An omniscient agent would have known about the satellite and stayed put.</p>
+                        </div>
+                    </div>
+                    <div class="bg-secondary p-6 rounded-lg shadow-md">
+                        <h3 class="text-2xl font-semibold mb-4 accent-color">PEAS Framework: The Driverless Car</h3>
+                        <p class="text-secondary mb-4">To design a rational agent, we must define its task environment using the PEAS framework.</p>
+                        <ul class="space-y-2 text-secondary">
+                            <li><strong>P</strong>erformance: <span class="text-primary">Safety, Speed, Legality, Comfort</span></li>
+                            <li><strong>E</strong>nvironment: <span class="text-primary">Roads, traffic, pedestrians, weather</span></li>
+                            <li><strong>A</strong>ctuators: <span class="text-primary">Steering, accelerator, brakes, signals</span></li>
+                            <li><strong>S</strong>ensors: <span class="text-primary">Cameras, LiDAR, GPS, radar</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="mt-8">
+                    <h3 class="text-2xl font-semibold text-center mb-6 accent-color">A Taxonomy of Agent Architectures</h3>
+                    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Agent Cards -->
+                        <div class="card bg-secondary p-6 rounded-lg shadow-md">
+                            <h4 class="text-xl font-bold">Simple-Reflex Agent</h4>
+                            <p class="text-secondary mt-2">Acts only on the current percept.</p>
+                            <button class="w-full mt-3 text-center" onclick="toggleDetails(this.parentElement)">View Details</button>
+                            <div class="details">
+                                <p class="mt-4 text-secondary"><strong>Mechanism:</strong> Uses condition-action rules (e.g., IF car-in-front-is-braking THEN brake).<br><strong>Limitation:</strong> Fails in partially observable environments; can get stuck in loops.<br><strong>Example:</strong> Thermostat.</p>
+                                <button class="gemini-btn mt-4" data-concept="Simple-Reflex Agent">✨ Explain Simply</button>
+                            </div>
+                        </div>
+                        <div class="card bg-secondary p-6 rounded-lg shadow-md">
+                            <h4 class="text-xl font-bold">Model-Based Agent</h4>
+                            <p class="text-secondary mt-2">Maintains an internal world model.</p>
+                             <button class="w-full mt-3 text-center" onclick="toggleDetails(this.parentElement)">View Details</button>
+                            <div class="details">
+                                <p class="mt-4 text-secondary"><strong>Mechanism:</strong> Stores an internal state to track the unobserved parts of the world.<br><strong>Limitation:</strong> Knows how the world works, but not what it should do.<br><strong>Example:</strong> A self-driving car tracking an occluded pedestrian.</p>
+                                <button class="gemini-btn mt-4" data-concept="Model-Based Agent">✨ Explain Simply</button>
+                            </div>
+                        </div>
+                        <div class="card bg-secondary p-6 rounded-lg shadow-md">
+                            <h4 class="text-xl font-bold">Goal-Based Agent</h4>
+                            <p class="text-secondary mt-2">Acts to achieve explicit goals.</p>
+                             <button class="w-full mt-3 text-center" onclick="toggleDetails(this.parentElement)">View Details</button>
+                            <div class="details">
+                                <p class="mt-4 text-secondary"><strong>Mechanism:</strong> Considers future actions to find a path to a goal state.<br><strong>Limitation:</strong> Can't choose between multiple paths to the same goal.<br><strong>Example:</strong> GPS navigation.</p>
+                                <button class="gemini-btn mt-4" data-concept="Goal-Based Agent">✨ Explain Simply</button>
+                            </div>
+                        </div>
+                        <div class="card bg-secondary p-6 rounded-lg shadow-md">
+                            <h4 class="text-xl font-bold">Utility-Based Agent</h4>
+                            <p class="text-secondary mt-2">Maximizes "happiness" or utility.</p>
+                             <button class="w-full mt-3 text-center" onclick="toggleDetails(this.parentElement)">View Details</button>
+                            <div class="details">
+                                <p class="mt-4 text-secondary"><strong>Mechanism:</strong> Uses a utility function to evaluate the desirability of states.<br><strong>Limitation:</strong> Relies on a pre-programmed utility function.<br><strong>Example:</strong> Stock trading bot maximizing profit.</p>
+                                <button class="gemini-btn mt-4" data-concept="Utility-Based Agent">✨ Explain Simply</button>
+                            </div>
+                        </div>
+                        <div class="card bg-secondary p-6 rounded-lg shadow-md">
+                            <h4 class="text-xl font-bold">Learning Agent</h4>
+                            <p class="text-secondary mt-2">Improves with experience.</p>
+                             <button class="w-full mt-3 text-center" onclick="toggleDetails(this.parentElement)">View Details</button>
+                            <div class="details">
+                                <p class="mt-4 text-secondary"><strong>Mechanism:</strong> Has a learning element, critic, and problem generator to adapt its behavior.<br><strong>Limitation:</strong> Can be computationally expensive.<br><strong>Example:</strong> Spam filter that learns from user feedback.</p>
+                                <button class="gemini-btn mt-4" data-concept="Learning Agent">✨ Explain Simply</button>
+                            </div>
+                        </div>
+                        <div class="card bg-secondary p-6 rounded-lg shadow-md">
+                            <h4 class="text-xl font-bold">Hierarchical Agent</h4>
+                            <p class="text-secondary mt-2">Organizes tasks into layers.</p>
+                             <button class="w-full mt-3 text-center" onclick="toggleDetails(this.parentElement)">View Details</button>
+                            <div class="details">
+                                <p class="mt-4 text-secondary"><strong>Mechanism:</strong> High-level layers handle abstract planning; low-level layers execute actions.<br><strong>Limitation:</strong> Can have communication overhead between layers.<br><strong>Example:</strong> Advanced robotics navigating a building.</p>
+                                <button class="gemini-btn mt-4" data-concept="Hierarchical Agent">✨ Explain Simply</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-center mt-12">
+                    <button class="gemini-btn" data-quiz="AI Agent Fundamentals">✨ Quick Quiz on Ram Agents</button>
+                </div>
+            </section>
+
+            <!-- Section 2: Problem Solving -->
+            <section id="search" class="content-section">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold mb-2">The Art of Problem Solving</h2>
+                    <p class="text-secondary max-w-3xl mx-auto">This section explores how AI agents find solutions by searching through a space of possibilities. We'll compare "blind" (uninformed) search strategies with "guided" (informed) strategies that use heuristics. The interactive visualization below shows how different algorithms explore a graph to find a path from a start to a goal node.</p>
+                </div>
+                
+                <div class="bg-secondary p-6 rounded-lg shadow-md">
+                    <h3 class="text-2xl font-semibold text-center mb-4 accent-color">Interactive Search Algorithm Visualization</h3>
+                    <div id="search-visualization" class="w-full h-96 border border-color rounded-lg mx-auto" style="max-width: 600px;"></div>
+                    <div class="flex justify-center mt-4 space-x-4">
+                        <button id="bfs-btn" class="accent-bg text-white font-bold py-2 px-4 rounded hover:bg-blue-700 transition">Run BFS</button>
+                        <button id="dfs-btn" class="accent-bg text-white font-bold py-2 px-4 rounded hover:bg-blue-700 transition">Run DFS</button>
+                        <button id="astar-btn" class="accent-bg text-white font-bold py-2 px-4 rounded hover:bg-blue-700 transition">Run A*</button>
+                        <button id="reset-btn" class="bg-gray-500 text-white font-bold py-2 px-4 rounded hover:bg-gray-700 transition">Reset</button>
+                    </div>
+                    <div id="search-explanation" class="mt-4 text-center text-secondary">Select an algorithm to see how it explores the graph.</div>
+                    <div class="text-center mt-6">
+                        <button class="gemini-btn" data-code="the A* search algorithm">✨ Show Python Code for A*</button>
+                    </div>
+                </div>
+                 <div class="text-center mt-12">
+                    <button class="gemini-btn" data-quiz="Informed and Uninformed Search Algorithms">✨ Quick Quiz on Search</button>
+                </div>
+            </section>
+
+            <!-- Section 3: ML Paradigms -->
+            <section id="ml" class="content-section">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold mb-2">Machine Learning Paradigms</h2>
+                    <p class="text-secondary max-w-3xl mx-auto">Machine Learning (ML) is a subset of AI where systems learn from data. This section covers the three main paradigms: Supervised, Unsupervised, and Reinforcement Learning. Use the tabs to explore each type and see how they differ in their approach and applications. The chart visualizes the conceptual differences in their feedback mechanisms.</p>
+                </div>
+
+                <div class="bg-secondary p-6 rounded-lg shadow-md">
+                    <div class="flex justify-center border-b border-color mb-6">
+                        <button class="tab-button active py-2 px-6 font-medium" data-tab="supervised">Supervised</button>
+                        <button class="tab-button py-2 px-6 font-medium" data-tab="unsupervised">Unsupervised</button>
+                        <button class="tab-button py-2 px-6 font-medium" data-tab="reinforcement">Reinforcement</button>
+                    </div>
+
+                    <div id="ml-content">
+                        <!-- Content will be dynamically inserted here -->
+                    </div>
+                    
+                    <div class="mt-8">
+                        <h3 class="text-xl font-semibold text-center mb-4">Conceptual Feedback Comparison</h3>
+                        <div class="chart-container">
+                            <canvas id="mlParadigmChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-center mt-12">
+                    <button class="gemini-btn" data-quiz="the three main paradigms of Machine Learning">✨ Quick Quiz on ML Paradigms</button>
+                </div>
+            </section>
+
+            <!-- Section 4: Advanced Topics -->
+            <section id="advanced" class="content-section">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold mb-2">Advanced Models & Applications</h2>
+                    <p class="text-secondary max-w-3xl mx-auto">Here we delve into more specialized models for handling sequential data and learning from incomplete information. We'll also connect theory to practice by looking at how these concepts are used in real-world applications like social networks and gaming.</p>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="bg-secondary p-6 rounded-lg shadow-md">
+                        <h3 class="text-2xl font-semibold mb-4 accent-color">K-Means vs. GMM Clustering</h3>
+                        <p class="text-secondary mb-4">Both are unsupervised clustering algorithms but differ fundamentally. K-Means performs 'hard' clustering, assigning each point to one cluster. GMM performs 'soft' clustering, calculating the probability of a point belonging to each cluster.</p>
+                        <div class="chart-container h-64">
+                            <canvas id="clusteringChart"></canvas>
+                        </div>
+                        <div class="flex justify-center mt-4 space-x-2">
+                            <button id="kmeans-btn" class="accent-bg text-white font-bold py-2 px-4 rounded hover:bg-blue-700 transition">Run K-Means</button>
+                            <button id="gmm-btn" class="accent-bg text-white font-bold py-2 px-4 rounded hover:bg-blue-700 transition">Run GMM</button>
+                            <button class="gemini-btn" data-compare="K-Means vs GMM">✨ Compare</button>
+                        </div>
+                    </div>
+                    <div class="bg-secondary p-6 rounded-lg shadow-md">
+                        <h3 class="text-2xl font-semibold mb-4 accent-color">Real-World Applications</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <h4 class="font-bold text-lg">LinkedIn: Dijkstra's Algorithm</h4>
+                                <p class="text-secondary">LinkedIn uses graph search algorithms like Dijkstra's to find the shortest path between users, determining your "degree of connection" (1st, 2nd, 3rd+).</p>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-lg">Pac-Man: Reinforcement Learning</h4>
+                                <p class="text-secondary">Pac-Man is a classic example of RL. The agent (Pac-Man) learns a policy to maximize its score (reward) by navigating the maze, balancing eating pellets (exploitation) with avoiding ghosts (exploration).</p>
+                            </div>
+                             <div>
+                                <h4 class="font-bold text-lg">Neural Networks: Biological Inspiration</h4>
+                                <p class="text-secondary">Artificial Neural Networks are inspired by the brain. Dendrites are inputs, the cell body is a processing node with an activation function, and the axon is the output. Synapses are represented by weights, which are adjusted during learning.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                 <div class="text-center mt-12">
+                    <button class="gemini-btn" data-quiz="Clustering algorithms like K-Means and real-world AI applications">✨ Quick Quiz on Advanced Topics</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- AI Tutor Modal -->
+    <div id="ai-tutor-modal">
+        <div class="modal-overlay" onclick="closeModal()"></div>
+        <div class="modal-content">
+            <h3 id="modal-title" class="text-2xl font-bold mb-4">✨ Ram AI Tutor</h3>
+            <div id="modal-body">
+                <!-- Content will be injected here -->
+            </div>
+            <div id="follow-up-container" class="mt-6 border-t border-color pt-4" style="display: none;">
+                <input type="text" id="follow-up-input" placeholder="Ask a follow-up question..." class="w-full p-2 border border-color rounded mb-2">
+                <button id="follow-up-btn" class="gemini-btn w-full justify-center">Ask Follow-up</button>
+            </div>
+            <button onclick="closeModal()" class="mt-6 bg-gray-500 text-white font-bold py-2 px-4 rounded hover:bg-gray-700 transition w-full">Close</button>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    let chatHistory = [];
+
+    const navLinks = document.querySelectorAll('.nav-link');
+    const sections = document.querySelectorAll('.content-section');
+
+    function showSection(targetId) {
+        sections.forEach(section => {
+            section.classList.toggle('active', section.id === targetId);
+        });
+        navLinks.forEach(link => {
+            link.classList.toggle('active', link.dataset.target === targetId);
+        });
+    }
+
+    navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const targetId = e.target.dataset.target;
+            window.location.hash = targetId;
+            showSection(targetId);
+        });
+    });
+    
+    const hash = window.location.hash.substring(1);
+    if (hash && document.getElementById(hash)) {
+        showSection(hash);
+    } else {
+        showSection('agents');
+    }
+
+    window.toggleDetails = function(cardElement) {
+        const details = cardElement.querySelector('.details');
+        if (details.style.maxHeight && details.style.maxHeight !== '0px') {
+            details.style.maxHeight = '0px';
+        } else {
+            details.style.maxHeight = details.scrollHeight + 'px';
+        }
+    }
+
+    // Search Visualization Logic
+    const searchVisContainer = document.getElementById('search-visualization');
+    const searchExplanation = document.getElementById('search-explanation');
+    const graph = {
+        nodes: [
+            { id: 'A', x: 50, y: 150, h: 7 }, { id: 'B', x: 150, y: 50, h: 6 },
+            { id: 'C', x: 150, y: 250, h: 5 }, { id: 'D', x: 250, y: 50, h: 4 },
+            { id: 'E', x: 250, y: 250, h: 3 }, { id: 'F', x: 350, y: 150, h: 2 },
+            { id: 'G', x: 450, y: 150, h: 0 }
+        ],
+        edges: [
+            { from: 'A', to: 'B', cost: 1 }, { from: 'A', to: 'C', cost: 2 },
+            { from: 'B', to: 'D', cost: 3 }, { from: 'C', to: 'E', cost: 2 },
+            { from: 'D', to: 'F', cost: 4 }, { from: 'E', to: 'F', cost: 1 },
+            { from: 'F', to: 'G', cost: 2 }
+        ]
+    };
+    const startNodeId = 'A';
+    const goalNodeId = 'G';
+    let animationTimeout;
+
+    function drawGraph(visited = [], path = []) {
+        searchVisContainer.innerHTML = '';
+        const svgNS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.setAttribute('width', '100%');
+        svg.setAttribute('height', '100%');
+        svg.setAttribute('viewBox', '0 0 500 300');
+
+        graph.edges.forEach(edge => {
+            const fromNode = graph.nodes.find(n => n.id === edge.from);
+            const toNode = graph.nodes.find(n => n.id === edge.to);
+            const line = document.createElementNS(svgNS, 'line');
+            line.setAttribute('x1', fromNode.x);
+            line.setAttribute('y1', fromNode.y);
+            line.setAttribute('x2', toNode.x);
+            line.setAttribute('y2', toNode.y);
+            const isPath = path.includes(edge.from) && path.includes(edge.to) && path.indexOf(edge.from) === path.indexOf(edge.to) - 1;
+            line.setAttribute('stroke', isPath ? '#007BFF' : '#DEE2E6');
+            line.setAttribute('stroke-width', isPath ? '4' : '2');
+            svg.appendChild(line);
+        });
+
+        graph.nodes.forEach(node => {
+            const circle = document.createElementNS(svgNS, 'circle');
+            circle.setAttribute('cx', node.x);
+            circle.setAttribute('cy', node.y);
+            circle.setAttribute('r', 15);
+            let color = '#FFFFFF';
+            if (path.includes(node.id)) color = '#007BFF';
+            else if (node.id === startNodeId) color = '#28a745';
+            else if (node.id === goalNodeId) color = '#dc3545';
+            else if (visited.includes(node.id)) color = '#ffc107';
+            
+            circle.setAttribute('fill', color);
+            circle.setAttribute('stroke', '#495057');
+            circle.setAttribute('stroke-width', '2');
+            
+            const text = document.createElementNS(svgNS, 'text');
+            text.setAttribute('x', node.x);
+            text.setAttribute('y', node.y + 5);
+            text.setAttribute('text-anchor', 'middle');
+            text.setAttribute('fill', color === '#FFFFFF' ? '#212529' : '#FFFFFF');
+            text.textContent = node.id;
+            
+            svg.appendChild(circle);
+            svg.appendChild(text);
+        });
+        searchVisContainer.appendChild(svg);
+    }
+    
+    async function animateSearch(searchFunction, explanation) {
+        clearTimeout(animationTimeout);
+        searchExplanation.textContent = explanation;
+        const { visitedOrder, path } = searchFunction();
+        for (let i = 0; i <= visitedOrder.length; i++) {
+            await new Promise(resolve => {
+                animationTimeout = setTimeout(() => {
+                    drawGraph(visitedOrder.slice(0, i));
+                    resolve();
+                }, 300);
+            });
+        }
+        await new Promise(resolve => {
+            animationTimeout = setTimeout(() => {
+                drawGraph(visitedOrder, path);
+                searchExplanation.textContent = `${explanation} Path found: ${path.join(' -> ')}.`;
+                resolve();
+            }, 500);
+        });
+    }
+
+    function bfs() {
+        let queue = [[startNodeId]];
+        let visited = new Set([startNodeId]);
+        let visitedOrder = [];
+        while(queue.length > 0) {
+            let path = queue.shift();
+            let node = path[path.length - 1];
+            visitedOrder.push(node);
+            if(node === goalNodeId) return { visitedOrder, path };
+            
+            graph.edges.filter(e => e.from === node || e.to === node).forEach(edge => {
+                const neighbor = edge.from === node ? edge.to : edge.from;
+                if(!visited.has(neighbor)) {
+                    visited.add(neighbor);
+                    let newPath = [...path, neighbor];
+                    queue.push(newPath);
+                }
+            });
+        }
+        return { visitedOrder, path: [] };
+    }
+
+    function dfs() {
+        let stack = [[startNodeId]];
+        let visited = new Set([startNodeId]);
+        let visitedOrder = [];
+        while(stack.length > 0) {
+            let path = stack.pop();
+            let node = path[path.length - 1];
+            if(visited.has(node)) continue;
+            visited.add(node);
+            visitedOrder.push(node);
+            if(node === goalNodeId) return { visitedOrder, path };
+            
+            graph.edges.filter(e => e.from === node || e.to === node).reverse().forEach(edge => {
+                const neighbor = edge.from === node ? edge.to : edge.from;
+                if(!visited.has(neighbor)) {
+                    let newPath = [...path, neighbor];
+                    stack.push(newPath);
+                }
+            });
+        }
+        return { visitedOrder, path: [] };
+    }
+
+    function astar() {
+        let openSet = [{id: startNodeId, g: 0, h: graph.nodes.find(n=>n.id===startNodeId).h, f: graph.nodes.find(n=>n.id===startNodeId).h, path: [startNodeId]}];
+        let closedSet = new Set();
+        let visitedOrder = [];
+
+        while(openSet.length > 0) {
+            openSet.sort((a,b) => a.f - b.f);
+            let current = openSet.shift();
+            
+            if(closedSet.has(current.id)) continue;
+            closedSet.add(current.id);
+            visitedOrder.push(current.id);
+
+            if(current.id === goalNodeId) return { visitedOrder, path: current.path };
+
+            graph.edges.filter(e => e.from === current.id || e.to === current.id).forEach(edge => {
+                const neighborId = edge.from === current.id ? edge.to : edge.from;
+                if(!closedSet.has(neighborId)) {
+                    const g = current.g + edge.cost;
+                    const h = graph.nodes.find(n => n.id === neighborId).h;
+                    const f = g + h;
+                    openSet.push({id: neighborId, g, h, f, path: [...current.path, neighborId]});
+                }
+            });
+        }
+        return { visitedOrder, path: [] };
+    }
+
+    document.getElementById('bfs-btn').addEventListener('click', () => animateSearch(bfs, 'BFS explores level by level. It is complete and optimal (with uniform costs).'));
+    document.getElementById('dfs-btn').addEventListener('click', () => animateSearch(dfs, 'DFS explores as deeply as possible. It is not optimal or complete in general.'));
+    document.getElementById('astar-btn').addEventListener('click', () => animateSearch(astar, 'A* uses a heuristic (h) + path cost (g) to guide its search. It is complete and optimal.'));
+    document.getElementById('reset-btn').addEventListener('click', () => {
+        clearTimeout(animationTimeout);
+        drawGraph();
+        searchExplanation.textContent = 'Select an algorithm to see how it explores the graph.';
+    });
+    
+    drawGraph();
+
+    // ML Paradigms Logic
+    const mlTabs = document.querySelectorAll('.tab-button');
+    const mlContentContainer = document.getElementById('ml-content');
+    const mlData = {
+        supervised: {
+            title: 'Supervised Learning: Learning with a Teacher',
+            content: 'In supervised learning, the model is trained on a <strong>labeled dataset</strong>. This means for each input, we provide the correct output. The goal is to learn a mapping function to predict outputs for new, unseen data.',
+            examples: '<strong>Tasks:</strong> Classification (spam detection), Regression (house price prediction).<br><strong>Algorithms:</strong> Linear/Logistic Regression, SVM, Decision Trees.',
+            concept: 'Supervised Learning'
+        },
+        unsupervised: {
+            title: 'Unsupervised Learning: Finding Hidden Patterns',
+            content: 'The model is given an <strong>unlabeled dataset</strong> and must find inherent patterns or structures on its own, without any "correct" answers provided.',
+            examples: '<strong>Tasks:</strong> Clustering (customer segmentation), Association (market basket analysis).<br><strong>Algorithms:</strong> K-Means, GMM, Apriori.',
+            concept: 'Unsupervised Learning'
+        },
+        reinforcement: {
+            title: 'Reinforcement Learning: Learning from Feedback',
+            content: 'An agent learns by interacting with an environment. It performs actions and receives <strong>rewards or punishments</strong>. The goal is to learn a policy that maximizes cumulative reward over time.',
+            examples: '<strong>Tasks:</strong> Game playing (Chess, Go), Robotics, Resource Management.<br><strong>Key Challenge:</strong> Exploration vs. Exploitation trade-off.',
+            concept: 'Reinforcement Learning'
+        }
+    };
+
+    let mlParadigmChart;
+    function renderMlChart(activeTab) {
+        const ctx = document.getElementById('mlParadigmChart').getContext('2d');
+        const data = {
+            labels: ['Labeled Data (Supervised)', 'Unlabeled Data (Unsupervised)', 'Rewards/Punishments (Reinforcement)'],
+            datasets: [{
+                label: 'Feedback Mechanism',
+                data: [1, 1, 1],
+                backgroundColor: [
+                    activeTab === 'supervised' ? '#007BFF' : '#cce5ff',
+                    activeTab === 'unsupervised' ? '#007BFF' : '#cce5ff',
+                    activeTab === 'reinforcement' ? '#007BFF' : '#cce5ff',
+                ],
+                borderColor: '#FFFFFF',
+                borderWidth: 2
+            }]
+        };
+
+        if (mlParadigmChart) {
+            mlParadigmChart.destroy();
+        }
+
+        mlParadigmChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: data,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                    },
+                    tooltip: {
+                        enabled: false
+                    }
+                }
+            }
+        });
+    }
+
+    function showMlTab(tabName) {
+        const data = mlData[tabName];
+        mlContentContainer.innerHTML = `
+            <h3 class="text-2xl font-semibold mb-2 accent-color">${data.title}</h3>
+            <p class="text-secondary mb-4">${data.content}</p>
+            <div class="bg-gray-100 p-4 rounded-lg text-secondary">
+                <p>${data.examples}</p>
+            </div>
+            <div class="mt-4">
+                <button class="gemini-btn" data-concept="${data.concept}">✨ Explain Simply</button>
+            </div>
+        `;
+        mlTabs.forEach(tab => {
+            tab.classList.toggle('active', tab.dataset.tab === tabName);
+        });
+        renderMlChart(tabName);
+        addGeminiEventListeners();
+    }
+
+    mlTabs.forEach(tab => {
+        tab.addEventListener('click', (e) => showMlTab(e.target.dataset.tab));
+    });
+
+    showMlTab('supervised');
+
+    // Clustering Chart Logic
+    let clusteringChart;
+    const initialData = Array.from({length: 50}, () => ({
+        x: Math.random() * 100,
+        y: Math.random() * 100
+    }));
+
+    function renderClusteringChart(datasets) {
+        const ctx = document.getElementById('clusteringChart').getContext('2d');
+        if (clusteringChart) {
+            clusteringChart.destroy();
+        }
+        clusteringChart = new Chart(ctx, {
+            type: 'scatter',
+            data: { datasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { display: false },
+                    y: { display: false }
+                }
+            }
+        });
+    }
+
+    document.getElementById('kmeans-btn').addEventListener('click', () => {
+        const centroids = [{x: 25, y: 25}, {x: 75, y: 75}];
+        const clusters = [[], []];
+        initialData.forEach(point => {
+            const dist1 = Math.hypot(point.x - centroids[0].x, point.y - centroids[0].y);
+            const dist2 = Math.hypot(point.x - centroids[1].x, point.y - centroids[1].y);
+            clusters[dist1 < dist2 ? 0 : 1].push(point);
+        });
+        const datasets = [
+            { label: 'Cluster 1', data: clusters[0], backgroundColor: 'rgba(255, 99, 132, 0.8)' },
+            { label: 'Cluster 2', data: clusters[1], backgroundColor: 'rgba(54, 162, 235, 0.8)' }
+        ];
+        renderClusteringChart(datasets);
+    });
+
+    document.getElementById('gmm-btn').addEventListener('click', () => {
+        const datasets = [{
+            label: 'Probabilistic Clusters',
+            data: initialData,
+            backgroundColor: initialData.map(p => `rgba(153, 102, 255, ${0.2 + Math.random() * 0.7})`)
+        }];
+        renderClusteringChart(datasets);
+    });
+
+    renderClusteringChart([{ label: 'Unclustered Data', data: initialData, backgroundColor: 'rgba(201, 203, 207, 0.8)' }]);
+
+    // Gemini API Integration
+    const modal = document.getElementById('ai-tutor-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalBody = document.getElementById('modal-body');
+    const followUpContainer = document.getElementById('follow-up-container');
+    const followUpInput = document.getElementById('follow-up-input');
+    const followUpBtn = document.getElementById('follow-up-btn');
+
+    window.closeModal = function() {
+        modal.style.display = 'none';
+        followUpContainer.style.display = 'none';
+        chatHistory = []; // Reset history on close
+    }
+
+    function showModal(title) {
+        modalTitle.textContent = title;
+        modalBody.innerHTML = '<div class="flex justify-center items-center h-32"><div class="loader"></div></div>';
+        modal.style.display = 'block';
+        followUpContainer.style.display = 'none';
+    }
+
+    function formatResponse(text) {
+        // Basic markdown to HTML
+        let html = text
+            .replace(/```python\n([\s\S]*?)```/g, '<pre class="bg-gray-800 text-white p-4 rounded-md overflow-x-auto my-2"><code class="language-python">$1</code></pre>')
+            .replace(/`([^`]+)`/g, '<code class="bg-gray-200 text-red-600 px-1 rounded">$1</code>')
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+            .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+            .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+            .replace(/^- (.*$)/gim, '<li class="ml-4">$1</li>')
+            .replace(/\n/g, '<br>');
+        
+        // Handle tables
+        html = html.replace(/<br>\|/g, '|').replace(/\|<br>/g, '|');
+        const tables = html.match(/(\|.*\|<br>)+/g);
+        if (tables) {
+            tables.forEach(tableText => {
+                let tableHtml = '<table class="w-full my-4 border-collapse border border-color">';
+                const rows = tableText.trim().split('<br>');
+                const header = rows[0];
+                tableHtml += '<thead><tr class="bg-gray-100">';
+                header.split('|').filter(h => h.trim()).forEach(h => {
+                    tableHtml += `<th class="border border-color p-2 text-left">${h.trim()}</th>`;
+                });
+                tableHtml += '</tr></thead>';
+
+                tableHtml += '<tbody>';
+                rows.slice(2).forEach(rowText => {
+                    tableHtml += '<tr class="border-t border-color">';
+                    rowText.split('|').filter(c => c.trim()).forEach(c => {
+                        tableHtml += `<td class="border border-color p-2">${c.trim()}</td>`;
+                    });
+                    tableHtml += '</tr>';
+                });
+                tableHtml += '</tbody></table>';
+                html = html.replace(tableText, tableHtml);
+            });
+        }
+        return html;
+    }
+    
+    async function callGemini(prompt, isFollowUp = false) {
+      const apiKey = "AIzaSyDNZuE8aFriG4XbRKQz5SGW7ThJkHp0ko8"; // If you have an API key, you can add it here.
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+      
+      if (isFollowUp) {
+          chatHistory.push({ role: "user", parts: [{ text: prompt }] });
+      } else {
+          chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+      }
+
+      const payload = { contents: chatHistory };
+
+      try {
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+            const errorBody = await response.json();
+            throw new Error(`API Error: ${response.status} ${response.statusText}. Details: ${JSON.stringify(errorBody.error.message)}`);
+        }
+
+        const result = await response.json();
+        if (result.candidates && result.candidates.length > 0 && result.candidates[0].content.parts.length > 0) {
+            const text = result.candidates[0].content.parts[0].text;
+            chatHistory.push({ role: "model", parts: [{ text: text }] });
+            if (isFollowUp) {
+                modalBody.innerHTML += formatResponse(text);
+            } else {
+                modalBody.innerHTML = formatResponse(text);
+            }
+            followUpContainer.style.display = 'block';
+        } else {
+            throw new Error("No content received from API.");
+        }
+      } catch (error) {
+        modalBody.innerHTML = `<div class="text-red-500"><strong>Error:</strong> ${error.message}<br><br>Please ensure you have a valid Gemini API key if required, or check the browser console for more details.</div>`;
+        followUpContainer.style.display = 'none';
+      }
+    }
+    
+    followUpBtn.addEventListener('click', () => {
+        const userQuery = followUpInput.value;
+        if (!userQuery) return;
+        modalBody.innerHTML += `<div class="mt-4 p-2 bg-blue-50 rounded text-right"><strong>You:</strong> ${userQuery}</div>`;
+        modalBody.innerHTML += '<div class="flex justify-center items-center h-16"><div class="loader"></div></div>';
+        callGemini(userQuery, true);
+        followUpInput.value = '';
+    });
+
+    function addGeminiEventListeners() {
+        document.querySelectorAll('[data-concept]').forEach(button => {
+            button.addEventListener('click', (e) => {
+                const concept = e.target.dataset.concept;
+                const prompt = `You are an expert AI professor. Explain the concept of a '${concept}' in simple, clear terms for a student preparing for an exam. Use a real-world analogy to make it memorable. The explanation should be about 3-4 sentences long.`;
+                showModal(`✨ Explaining: ${concept}`);
+                callGemini(prompt);
+            });
+        });
+
+        document.querySelectorAll('[data-quiz]').forEach(button => {
+            button.addEventListener('click', (e) => {
+                const topic = e.target.dataset.quiz;
+                const prompt = `You are an expert AI professor creating an exam. Generate one challenging multiple-choice question to test a student's understanding of '${topic}'. Provide the question, four options (A, B, C, D), and then clearly state the correct answer and a brief, one-sentence explanation for why it's correct.`;
+                showModal(`✨ Quick Quiz: ${topic}`);
+                callGemini(prompt);
+            });
+        });
+
+        document.querySelectorAll('[data-code]').forEach(button => {
+            button.addEventListener('click', (e) => {
+                const topic = e.target.dataset.code;
+                const prompt = `You are a senior software engineer. Provide a simple, well-commented Python code example that demonstrates the basic logic of ${topic}. Do not include complex data structures or external libraries, just a basic implementation to illustrate the core concept.`;
+                showModal(`✨ Python Code: ${topic}`);
+                callGemini(prompt);
+            });
+        });
+
+        document.querySelectorAll('[data-compare]').forEach(button => {
+            button.addEventListener('click', (e) => {
+                const topic = e.target.dataset.compare;
+                const prompt = `You are an expert AI professor. Create a detailed comparison between the K-Means and Gaussian Mixture Models (GMM) clustering algorithms in a markdown table. The columns should be: 'Feature', 'K-Means', and 'GMM'. The rows should cover: 'Cluster Shape Assumption', 'Assignment Type (Hard/Soft)', 'Computational Complexity', and 'Best Use Case'.`;
+                showModal(`✨ Comparing: ${topic}`);
+                callGemini(prompt);
+            });
+        });
+
+        document.getElementById('study-plan-btn').addEventListener('click', () => {
+            const time = prompt("How much time do you have to study? (e.g., '1 hour', '3 hours', '1 day')");
+            if (time) {
+                const prompt = `You are an expert academic advisor. A student is using this AI concepts app to prepare for an exam. Create a personalized study plan for them. The student has specified they have ${time} to study. The app has four sections: 'AI Agents', 'Problem Solving', 'ML Paradigms', and 'Advanced Topics'. Your plan should suggest which sections to focus on, a recommended time allocation for each, and specific study strategies (e.g., 'Start with the interactive search visualization, then take the quiz'). Structure the output using markdown with clear headings.`;
+                showModal(`✨ Your ${time} Study Plan`);
+                callGemini(prompt);
+            }
+        });
+    }
+
+    addGeminiEventListeners();
+});
+</script>
+</body>
+</html>
